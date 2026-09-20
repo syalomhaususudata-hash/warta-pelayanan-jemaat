@@ -71,7 +71,7 @@ export default function Dashboard() {
   const stateWartaAwal = {
     sapaan: "",
     ulangTahun: "",
-    baptisan: "",
+    baptisan: [{ teks: "", gambarUrl: "" }],   // UBAH: Sekarang berbentuk Array (Bisa banyak)
     pernikahan: [{ teks: "", gambarUrl: "" }], // Sekarang berbentuk Array (Bisa banyak)
     kematian: [{ teks: "", gambarUrl: "" }],   // Sekarang berbentuk Array (Bisa banyak)
     pembangunan: "",
@@ -196,7 +196,7 @@ return (
                 <div style={{ flex: "1" }}>
                   <h4 style={{ margin: "0 0 4px 0", fontSize: "15px", color: "#0A2540", fontWeight: "bold" }}>{nama}</h4>
                   <p style={{ margin: 0, fontSize: "13px", color: "#666" }}>
-                    🎂 {tglLahir}
+                    📅 {tglLahir}
                   </p>
                 </div>
               </div>
@@ -229,7 +229,7 @@ return (
           return (
             <div key={i} style={{ backgroundColor: bg, padding: "20px", borderRadius: "12px", border: "1px solid rgba(0,0,0,0.05)", boxShadow: "0 4px 6px rgba(0,0,0,0.05)" }}>
               <h4 style={{ margin: "0 0 12px 0", borderBottom: "2px solid rgba(0,0,0,0.08)", paddingBottom: "8px", color: "#333", fontSize: "16px" }}>
-                🗓️ {hariTanggal}
+                📅 {hariTanggal}
               </h4>
               <p style={{ margin: "0 0 8px 0", fontSize: "18px", fontWeight: "bold", color: "#000" }}>
                 📖 {bacaan}
@@ -348,6 +348,11 @@ return (
             // --- MULAI NORMALISASI DATA (ANTI CRASH) ---
             let wartaAman = { ...stateWartaAwal, ...data.warta };
             
+            // Jika baptisan masih berupa String (data lama), bungkus jadi Array
+            if (!Array.isArray(wartaAman.baptisan)) {
+              wartaAman.baptisan = wartaAman.baptisan ? [{ teks: typeof wartaAman.baptisan === 'string' ? wartaAman.baptisan : "", gambarUrl: "" }] : [{ teks: "", gambarUrl: "" }];
+            }
+
             // Jika pernikahan masih berupa Object (data lama), bungkus jadi Array
             if (!Array.isArray(wartaAman.pernikahan)) {
               wartaAman.pernikahan = wartaAman.pernikahan ? [wartaAman.pernikahan] : [{ teks: "", gambarUrl: "" }];
@@ -399,7 +404,7 @@ return (
   }
 };
 
-// --- FUNGSI BARU: UPLOAD INSTAN UNTUK WARTA PERNIKAHAN & KEMATIAN ---
+// --- FUNGSI BARU: UPLOAD INSTAN UNTUK WARTA PERNIKAHAN, KEMATIAN, BAPTISAN ---
   const handleUploadGambarWarta = async (e, kategori, index) => {
     const file = e.target.files[0];
     if (!file) return;
@@ -641,8 +646,6 @@ return (
           const urutRayon = (a.namaUnit || "").localeCompare(b.namaUnit || "", undefined, { numeric: true, sensitivity: 'base' });
           if (urutRayon !== 0) return urutRayon;
           
-          // Menggunakan localeCompare untuk tanggal (format YYYY-MM-DD aman diurutkan sebagai string)
-          // Ini mencegah error "Invalid Date / NaN" di browser iOS/Android
           return (a.tanggal || "").localeCompare(b.tanggal || ""); 
         });
       
@@ -656,17 +659,14 @@ return (
           const urutSektor = (a.namaUnit || "").localeCompare(b.namaUnit || "", undefined, { numeric: true, sensitivity: 'base' });
           if (urutSektor !== 0) return urutSektor;
 
-          // Menggunakan localeCompare alih-alih manipulasi matematika new Date()
           return (a.tanggal || "").localeCompare(b.tanggal || "");
         });
     }
   }
 
-  // --- FUNGSI BARU: EXPORT DATA KE POWERPOINT (PPTX) ---
    const handleDownloadPPT = () => {
      if (!tanggalTerpilih) return alert("Pilih tanggal terlebih dahulu!");
 
-     // Lempar semua datanya ke fungsi helper yang ada di file exportPPT.js
      buatPPTWarta({
        tanggalTerpilih,
        profilGereja,
@@ -676,32 +676,27 @@ return (
        jadwalKategorialSepekan,
        fileKeuangan,
        wartaLain,
-       kataSambutan // <--- TAMBAHKAN BARIS INI
+       kataSambutan
      });
    };
-   // --- AKHIR FUNGSI PPT ---
   
   return (
     <div style={{ maxWidth: "1000px", margin: "0 auto", fontFamily: "Arial", padding: "20px" }}>
       <style dangerouslySetInnerHTML={{__html: `
         /* --- MENGATUR VISIBILITAS DESKTOP VS MOBILE --- */
-        /* Pastikan narasi HILANG MUTLAK di layar besar */
         .card-mobile { display: none !important; }
         .tabel-desktop { display: table !important; width: 100%; }
 
-        /* Tampilkan Narasi HANYA saat layar HP (Lebar max 768px) */
         @media screen and (max-width: 768px) {
           .tabel-desktop { display: none !important; }
           .card-mobile { display: flex !important; flex-direction: column !important; }
         }
 
-        /* Saat Cetak PDF/Kertas, paksa tabel muncul dan narasi hilang */
         @media print {
           .tabel-desktop { display: table !important; width: 100% !important; }
           .card-mobile { display: none !important; }
         }
           
-        /* --- MENGATUR VISIBILITAS DESKTOP VS MOBILE --- */
         .tabel-desktop { display: table; width: 100%; }
         .card-mobile { display: none; }
 
@@ -715,40 +710,33 @@ return (
           .card-mobile { display: none !important; }
         }
 
-        /* --- KELAS UNTUK TAMPILAN LAYAR (LOCALHOST) --- */
         .screen-none { display: none; }
         .screen-block { display: block; }
         .print-only { display: none !important; }
 
-        /* TAMPILAN KHUSUS PDF (RESPONSIVE) */
         .pdf-desktop { display: block; width: 100%; height: 800px; }
         .pdf-mobile { display: none; }
         
-        /* Deteksi Layar HP (Maksimal lebar 768px) */
         @media screen and (max-width: 768px) {
           .pdf-desktop { display: none !important; }
           .pdf-mobile { display: block !important; width: 100%; }
         }
         
-        /* --- WRAPPER TABEL BISA SCROLL KANAN-KIRI (HP) --- */
         .table-responsive {
           width: 100%;
           overflow-x: auto !important;
-          -webkit-overflow-scrolling: touch; /* Smooth scroll di iOS */
+          -webkit-overflow-scrolling: touch;
           margin-bottom: 40px;
-          display: block; /* Memastikan sifat overflow bekerja utuh */
+          display: block; 
         }
 
-        /* Memaksa tabel tetap lebar di dalam wrapper agar bisa di-scroll, bukan malah menyusut */
         .table-responsive table {
-          min-width: 600px !important; /* Angka ini memaksa tabel melebar melebihi layar HP */
+          min-width: 600px !important; 
           width: 100%;
           border-collapse: collapse;
         }
 
-        /* --- ATURAN PENCETAKAN (PRINT CSS) --- */
         @media print { 
-          /* Tambahkan perintah ini untuk memaksa seluruh lapis web menjadi putih mutlak */
           html, body, #root { 
             background-color: white !important; 
             background: white !important;
@@ -756,12 +744,10 @@ return (
             padding: 0 !important;
           }
 
-          /* Mematikan margin bawaan browser Chrome/Edge */
           @page {
             margin: 0mm; 
           }
 
-          /* Pastikan print area tidak memiliki garis atau bayangan */
           .print-area { 
             border: none !important; 
             box-shadow: none !important; 
@@ -795,7 +781,6 @@ return (
             padding: 0; 
           } 
 
-          /* 1. MENGHILANGKAN GARIS ABU-ABU & SCROLLBAR */
           ::-webkit-scrollbar { 
             display: none !important; 
           }
@@ -815,7 +800,6 @@ return (
             border: none !important;
           }
           
-          /* 2. MERAPIKAN TABEL & MEMAKSA SUPER RAPAT (HEMAT KERTAS) */
           table, .tabel-desktop table, .table-responsive table { 
             width: 100% !important;
             max-width: 100% !important;
@@ -824,7 +808,6 @@ return (
             margin-bottom: 5px !important;
           } 
 
-          /* KODE BARU: MENCEGAH ELEMEN TERBELAH DUA SAAT CETAK */
           tr, td, th {
             page-break-inside: avoid !important;
             break-inside: avoid !important;
@@ -835,26 +818,23 @@ return (
             break-inside: avoid !important;
           } 
           
-          /* Targetkan semua sel tabel secara brutal */
           table th, table td, .tabel-desktop th, .tabel-desktop td, tbody td, thead th { 
             border: 1px solid #000 !important;
-            padding: 2px 4px !important; /* SUPER RAPAT: Atas-bawah 2px, Kiri-Kanan 4px */
+            padding: 2px 4px !important; 
             color: black !important; 
             white-space: normal !important; 
             word-wrap: break-word !important;
-            font-size: 11px !important; /* Perkecil huruf tabel */
-            line-height: 1.1 !important; /* Rapatkan spasi antar baris kalimat */
+            font-size: 11px !important; 
+            line-height: 1.1 !important; 
             height: auto !important;
           } 
 
-          /* Perkecil judul di atas tabel */
           h2, h3, h4 {
             margin-top: 5px !important;
             margin-bottom: 5px !important;
             padding-bottom: 2px !important;
           }
 
-          /* Aturan Break Page untuk PDF */
           .halaman-pdf-print {
             page-break-after: always !important;
             page-break-inside: avoid !important;
@@ -864,18 +844,16 @@ return (
             height: auto !important;
           }
 
-          /* Hemat ruang pada kop surat */
           .kop-surat-print div {
             font-size: 12px !important;
             line-height: 1.1 !important;
           } 
           
-         /* ATURAN GAMBAR KEUANGAN (UPDATE FINAL: PERKECIL SKALA AGAR MUAT 3 GAMBAR) */
           .grid-keuangan { 
             display: flex !important;
             flex-direction: column !important;
             align-items: center !important; 
-            gap: 5px !important; /* Jarak antar gambar dirapatkan menjadi 5px */
+            gap: 5px !important; 
           }
           
           .gambar-wrapper-cetak {
@@ -886,7 +864,7 @@ return (
             page-break-inside: avoid !important; 
             border: none !important; 
             padding: 0 !important;
-            margin: 0 0 5px 0 !important; /* Margin bawah dirapatkan */
+            margin: 0 0 5px 0 !important; 
             box-shadow: none !important;
           }
           
@@ -899,13 +877,11 @@ return (
             width: 100% !important;
           }
 
-          /* KODE BARU: Memastikan elemen navigasi & tombol benar-benar hilang saat dicetak */
           .gambar-wrapper-cetak .no-print {
             display: none !important;
           }
 
           .item-gambar-cetak { 
-            /* KUNCI: Turunkan skala lebar dari 85% menjadi 65% (atau 60% jika masih kurang muat) */
             width: 45% !important; 
             max-height: none !important; 
             height: auto !important; 
@@ -913,7 +889,6 @@ return (
             border: none !important; 
           }
 
-          /* --- ATURAN SCROLL PDF HP & ANTI-POTONG SAAT CETAK --- */
         @media screen and (max-width: 768px) {
           .pdf-container-dalam { min-width: 800px !important; }
         }
@@ -927,20 +902,17 @@ return (
 
       <div className="no-print" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "20px", backgroundColor: "#f8f9fa", padding: "20px", borderRadius: "10px", border: "1px solid #e9ecef", flexWrap: "wrap", gap: "15px" }}>
         
-        {/* Sisi Kiri: Judul */}
         <div style={{ minWidth: "250px" }}>
           <h3 style={{ margin: "0 0 5px 0", color: "#0A2540" }}>Sistem Warta Jemaat</h3>
           <p style={{ margin: 0, fontSize: "14px", color: "gray" }}>Pilih tahun dan tanggal untuk melihat jadwal pelayanan dan arsip.</p>
         </div>
         
-        {/* Sisi Kanan: Kontrol (Dibuat ukurannya fix agar tidak mendorong elemen lain) */}
         <div style={{ display: "flex", flexWrap: "wrap", gap: "10px", alignItems: "center" }}>
           <label style={{ fontWeight: "bold", color: "#444" }}>Pilih Tanggal Acuan:</label>
           
           {semuaJadwalMinggu.length > 0 ? (
             <div style={{ display: "flex", gap: "10px", flexWrap: "nowrap" }}>
               
-              {/* 1. FILTER TAHUN (Diatur fix 130px) */}
               <select 
                 value={tanggalTerpilih ? new Date(tanggalTerpilih).getFullYear() : new Date().getFullYear()} 
                 onChange={(e) => {
@@ -956,25 +928,24 @@ return (
                 ))}
               </select>
 
-              {/* 2. FILTER TANGGAL (Diatur fix 260px) */}
               <select 
-  value={tanggalTerpilih} 
-  onChange={(e) => setTanggalTerpilih(e.target.value)}
-  style={{ 
-    padding: "10px", 
-    borderRadius: "6px", 
-    border: "1px solid #ccc", 
-    flex: 1, 
-    minWidth: "150px", // Memastikan tidak terlalu lebar di awal
-    width: "100%",     // Memaksa mengikuti kontainer induk
-    fontWeight: "bold", 
-    cursor: "pointer", 
-    backgroundColor: "white",
-    fontSize: "14px",   // Ukuran font pas untuk HP
-    textOverflow: "ellipsis", // Agar teks panjang tidak merusak layout
-    whiteSpace: "nowrap" 
-  }}
->
+                value={tanggalTerpilih} 
+                onChange={(e) => setTanggalTerpilih(e.target.value)}
+                style={{ 
+                  padding: "10px", 
+                  borderRadius: "6px", 
+                  border: "1px solid #ccc", 
+                  flex: 1, 
+                  minWidth: "150px",
+                  width: "100%",     
+                  fontWeight: "bold", 
+                  cursor: "pointer", 
+                  backgroundColor: "white",
+                  fontSize: "14px",   
+                  textOverflow: "ellipsis", 
+                  whiteSpace: "nowrap" 
+                }}
+              >
                 {semuaJadwalMinggu
                   .filter(j => new Date(j.tanggal).getFullYear() === (tanggalTerpilih ? new Date(tanggalTerpilih).getFullYear() : new Date().getFullYear()))
                   .map(j => (
@@ -995,16 +966,13 @@ return (
         <button style={getTabStyle("keuangan")} onClick={() => setTabAktif("keuangan")}>💰 Warta Keuangan</button>
         <button style={getTabStyle("lainnya")} onClick={() => setTabAktif("lainnya")}>📢 Warta Lain-lain</button>
         <button style={getTabStyle("bacaan")} onClick={() => setTabAktif("bacaan")}>📖 Bacaan Harian</button>
-        {/* TAMBAHKAN TOMBOL TAB LITURGI DI SINI */}
-        <button style={getTabStyle("liturgi")} onClick={() => setTabAktif("liturgi")}>📚 TATA IBADAH</button>
-        {/* BUNGKUS TOMBOL AGAR BERSEBELAHAN DI KANAN */}
+        <button style={getTabStyle("liturgi")} onClick={() => setTabAktif("liturgi")}>🎶 TATA IBADAH</button>
         <div style={{ marginLeft: "auto", display: "flex", gap: "10px", alignItems: "flex-end" }}>
           
-          {/* Tombol Export PPT Baru (HANYA MUNCUL UNTUK SEKRETARIS) */}
           {apakahSekretaris && (
             <button onClick={handleDownloadPPT} style={{ padding: 
 "12px 20px", backgroundColor: "#f25c05", color: "white", border: "none", borderRadius: "8px 8px 0 0", fontWeight: "bold", cursor: "pointer", display: "flex", alignItems: "center", gap: "8px" }}>
-              ⬇️ Download Warta PPT
+              📺 Download Warta PPT
             </button>
           )}
           
@@ -1020,40 +988,36 @@ return (
         <div className={`print-section ${tabAktif === "minggu" ? "screen-block" : "screen-none"}`}>
           
           {/* ======== MULAI KOP SURAT ======== */}
-<div style={{ display: "flex", width: "100%", borderBottom: "3px solid black", marginBottom: "30px", fontFamily: "'Times New Roman', Times, serif", color: "black", alignItems: "center" }}>
-  
-  {/* BAGIAN BARU: Kolom Khusus Logo */}
-  <div style={{ padding: "0 15px", display: "flex", justifyContent: "center" }}>
-    <img src="/logo.png" alt="Logo GMIT" style={{ width: "80px", height: "auto" }} />
-  </div>
+          <div style={{ display: "flex", width: "100%", borderBottom: "3px solid black", marginBottom: "30px", fontFamily: "'Times New Roman', Times, serif", color: "black", alignItems: "center" }}>
+            
+            <div style={{ padding: "0 15px", display: "flex", justifyContent: "center" }}>
+              <img src="/logo.png" alt="Logo GMIT" style={{ width: "80px", height: "auto" }} />
+            </div>
 
-  {/* Kolom Tengah: Teks GMIT */}
-  <div style={{ flex: "1", borderRight: "1px solid black", padding: "10px 5px", textAlign: "center", lineHeight: "1.4" }}>
-    <div style={{ fontSize: "12px", fontWeight: "bold" }}>GEREJA MASEHI INJILI DI TIMOR</div>
-    <div style={{ fontSize: "12px" }}>(GBM, GPI dan Anggota PGI)</div>
-    <div style={{ fontSize: "12px", fontWeight: "bold" }}>KLASIS MOLLO BARAT</div>
-    <div style={{ fontSize: "12px", fontWeight: "bold", textTransform: "uppercase" }}>MAJELIS JEMAAT {profilGereja.namaJemaat}</div>
-    <div style={{ fontSize: "14px", fontWeight: "bold", textTransform: "uppercase" }}>MATA JEMAAT {profilGereja.namaMataJemaat}</div>
-  </div>
-  
-  {/* Kolom Kanan: Info Warta */}
-  <div style={{ flex: "1", padding: "10px 5px", textAlign: "center", display: "flex", flexDirection: "column", justifyContent: "center", lineHeight: "1.4" }}>
-    <div style={{ fontSize: "16px", fontWeight: "bold" }}>WARTA MINGGU</div>
-    <div style={{ fontSize: "16px", margin: "10px 0" }}>{tanggalTerpilih ? formatTgl(tanggalTerpilih) : "-"}</div>
-    <div style={{ fontSize: "16px", fontWeight: "bold" }}>
-      {mingguIni ? (mingguIni.masa_raya || mingguIni.tema || "KEBAKTIAN MINGGU") : "-"}
-    </div>
-  </div>
-</div>
-{/* ======== SELESAI KOP SURAT ======== */}
+            <div style={{ flex: "1", borderRight: "1px solid black", padding: "10px 5px", textAlign: "center", lineHeight: "1.4" }}>
+              <div style={{ fontSize: "12px", fontWeight: "bold" }}>GEREJA MASEHI INJILI DI TIMOR</div>
+              <div style={{ fontSize: "12px" }}>(GBM, GPI dan Anggota PGI)</div>
+              <div style={{ fontSize: "12px", fontWeight: "bold" }}>KLASIS MOLLO BARAT</div>
+              <div style={{ fontSize: "12px", fontWeight: "bold", textTransform: "uppercase" }}>MAJELIS JEMAAT {profilGereja.namaJemaat}</div>
+              <div style={{ fontSize: "14px", fontWeight: "bold", textTransform: "uppercase" }}>MATA JEMAAT {profilGereja.namaMataJemaat}</div>
+            </div>
+            
+            <div style={{ flex: "1", padding: "10px 5px", textAlign: "center", display: "flex", flexDirection: "column", justifyContent: "center", lineHeight: "1.4" }}>
+              <div style={{ fontSize: "16px", fontWeight: "bold" }}>WARTA MINGGU</div>
+              <div style={{ fontSize: "16px", margin: "10px 0" }}>{tanggalTerpilih ? formatTgl(tanggalTerpilih) : "-"}</div>
+              <div style={{ fontSize: "16px", fontWeight: "bold" }}>
+                {mingguIni ? (mingguIni.masa_raya || mingguIni.tema || "KEBAKTIAN MINGGU") : "-"}
+              </div>
+            </div>
+          </div>
+          {/* ======== SELESAI KOP SURAT ======== */}
 
           {/* ======== KATA SAMBUTAN (TAB 1) ======== */}
           <div style={{ marginTop: "20px", marginBottom: "35px", fontFamily: "'Times New Roman', Times, serif", color: "black" }}>
             
-            {/* Tombol Edit Khusus Sekretaris */}
             {apakahSekretaris && (
               <div className="no-print" style={{ textAlign: "right", marginBottom: "10px", backgroundColor: "#e2e3e5", padding: "10px", borderRadius: "5px" }}>
-                <span style={{ marginRight: "15px", fontWeight: "bold", color: "#383d41" }}>🛠️ Akses Admin: Kata Sambutan</span>
+                <span style={{ marginRight: "15px", fontWeight: "bold", color: "#383d41" }}>⚙️ Akses Admin: Kata Sambutan</span>
                 {isEditingSambutan ? (
                   <button onClick={simpanKataSambutan} style={{ padding: "6px 15px", backgroundColor: "#28a745", color: "white", border: "none", borderRadius: "5px", cursor: "pointer", fontWeight: "bold" }}>💾 Simpan Sambutan</button>
                 ) : (
@@ -1062,7 +1026,6 @@ return (
               </div>
             )}
 
-            {/* Kotak Edit vs Tampilan Teks */}
             {isEditingSambutan && apakahSekretaris ? (
               <textarea
                 className="no-print"
@@ -1078,12 +1041,10 @@ return (
             )}
 
           </div>
-          {/* ======== SELESAI KATA SAMBUTAN ======== */}
 
           {!loading && semuaJadwalMinggu.length > 0 && (
             <div className="wadah-tabel-print" style={{ border: "1px solid #e0e0e0", padding: "25px", borderRadius: "10px", backgroundColor: "white", marginBottom: "30px" }}>
               
-              {/* TABEL KEBAKTIAN MINGGU */}
               <h2 className="print-only" style={{ textAlign: "center", marginBottom: "20px" }}>WARTA PELAYANAN MINGGUAN</h2>
               {mingguIni ? (
                 <>
@@ -1091,7 +1052,6 @@ return (
                     {(mingguIni.masa_raya || mingguIni.tema || "KEBAKTIAN MINGGU").toUpperCase()}
                   </h4>
                   
-                  {/* --- VERSI TABEL DESKTOP / CETAK --- */}
                   <div className="table-responsive tabel-desktop">
                     <table style={{ width: "100%", minWidth: "650px", borderCollapse: "collapse", fontSize: "14px" }}>
                       <thead>
@@ -1103,7 +1063,6 @@ return (
                       </thead>
                       <tbody>
                         {['petugas', 'pendamping', 'baca_firman', 'doa_persembahan', 'mazmur', 'pembacaan', 'masa_raya', 'tema', 'stola', 'busana', 'psvg', 'pemandu_lagu', 'pemandu_lagu_rayon'].map((k) => {
-                          // Variabel pembantu untuk nama parameter
                           const namaParameter = k === 'pemandu_lagu' ? 'Pemandu Lagu' : k === 'pemandu_lagu_rayon' ? 'Pemandu Lagu dari Rayon' : k.replace(/_/g, ' ');
                           
                           return (
@@ -1124,10 +1083,8 @@ return (
                     </table>
                   </div>
 
-                  {/* --- VERSI NARASI CARD HP (HANYA MUNCUL DI LAYAR KECIL) --- */}
                   <div className="card-mobile no-print" style={{ display: "flex", flexDirection: "column", gap: "15px", marginBottom: "25px" }}>
                     
-                    {/* KARTU MINGGU INI */}
                     <div style={{ backgroundColor: "#e0f7fa", padding: "20px", borderRadius: "12px", border: "1px solid #b2ebf2", boxShadow: "0 4px 6px rgba(0,0,0,0.05)" }}>
                       <h4 style={{ margin: "0 0 10px 0", color: "#006064", borderBottom: "2px solid #00acc1", paddingBottom: "5px" }}>Minggu Ini</h4>
                       <p style={{ margin: "5px 0", lineHeight: "1.6", fontSize: "15px", color: "#333" }}>
@@ -1136,23 +1093,22 @@ return (
                         Tema: <b style={{fontWeight: "900", color: "#000"}}>{mingguIni.tema}</b><br/>
                         Pembacaan <b style={{fontWeight: "900", color: "#000"}}>{mingguIni.pembacaan}</b> dengan Mazmur <b style={{fontWeight: "900", color: "#000"}}>{mingguIni.mazmur}</b>
                         
-                        <br/><br/>{/* JARAK 1: Antara Mazmur dan Petugas */}
+                        <br/><br/>
 
                         Yang bertugas minggu ini <b style={{fontWeight: "900", color: "#000"}}>{mingguIni.petugas}</b> dengan pendamping <b style={{fontWeight: "900", color: "#000"}}>{mingguIni.pendamping}</b><br/>
                         Yang membaca firman <b style={{fontWeight: "900", color: "#000"}}>{mingguIni.baca_firman}</b><br/>
                         Doa persembahan oleh <b style={{fontWeight: "900", color: "#000"}}>{mingguIni.doa_persembahan}</b>
                         
-                        <br/><br/>{/* JARAK 2: Antara Doa Persembahan dan Stola */}
+                        <br/><br/>
 
                         Dengan stola <b style={{fontWeight: "900", color: "#000"}}>{mingguIni.stola}</b> dan berbusana <b style={{fontWeight: "900", color: "#000"}}>{mingguIni.busana}</b>
                         
-                        <br/><br/>{/* JARAK 3: Antara Stola dan Pemandu Lagu */}
+                        <br/><br/>
 
                         Yang mengisi pujian <b style={{fontWeight: "900", color: "#000"}}>{mingguIni.psvg}</b> dengan pemandu lagu <b style={{fontWeight: "900", color: "#000"}}>{mingguIni.pemandu_lagu}</b> dan pemandu lagu dari rayon <b style={{fontWeight: "900", color: "#000"}}>{mingguIni.pemandu_lagu_rayon}</b>.
                       </p>
                     </div>
 
-                    {/* KARTU MINGGU DEPAN */}
                     {mingguDepan && (
                       <div style={{ backgroundColor: "#fff9c4", padding: "20px", borderRadius: "12px", border: "1px solid #fff59d", boxShadow: "0 4px 6px rgba(0,0,0,0.05)" }}>
                         <h4 style={{ margin: "0 0 10px 0", color: "#f57f17", borderBottom: "2px solid #fbc02d", paddingBottom: "5px" }}>Minggu Depan</h4>
@@ -1162,17 +1118,17 @@ return (
                           Tema: <b style={{fontWeight: "900", color: "#000"}}>{mingguDepan.tema}</b><br/>
                           Pembacaan <b style={{fontWeight: "900", color: "#000"}}>{mingguDepan.pembacaan}</b> dengan Mazmur <b style={{fontWeight: "900", color: "#000"}}>{mingguDepan.mazmur}</b>
                           
-                          <br/><br/>{/* JARAK 1: Antara Mazmur dan Petugas */}
+                          <br/><br/>
 
                           Yang bertugas minggu depan <b style={{fontWeight: "900", color: "#000"}}>{mingguDepan.petugas}</b> dengan pendamping <b style={{fontWeight: "900", color: "#000"}}>{mingguDepan.pendamping}</b><br/>
                           Yang membaca firman <b style={{fontWeight: "900", color: "#000"}}>{mingguDepan.baca_firman}</b><br/>
                           Doa persembahan oleh <b style={{fontWeight: "900", color: "#000"}}>{mingguDepan.doa_persembahan}</b>
                           
-                          <br/><br/>{/* JARAK 2: Antara Doa Persembahan dan Stola */}
+                          <br/><br/>
 
                           Dengan stola <b style={{fontWeight: "900", color: "#000"}}>{mingguDepan.stola}</b> dan berbusana <b style={{fontWeight: "900", color: "#000"}}>{mingguDepan.busana}</b>
                           
-                          <br/><br/>{/* JARAK 3: Antara Stola dan Pemandu Lagu */}
+                          <br/><br/>
 
                           Yang mengisi pujian <b style={{fontWeight: "900", color: "#000"}}>{mingguDepan.psvg}</b> dengan pemandu lagu <b style={{fontWeight: "900", color: "#000"}}>{mingguDepan.pemandu_lagu}</b> dan pemandu lagu dari rayon <b style={{fontWeight: "900", color: "#000"}}>{mingguDepan.pemandu_lagu_rayon}</b>.
                         </p>
@@ -1182,17 +1138,14 @@ return (
                 </>
               ) : <p style={{ textAlign: "center", fontStyle: "italic", color: "red", marginBottom: "30px" }}>Tidak ada Jadwal Kebaktian untuk pekan ini.</p>}
 
-              {/* KOMPONEN KEHADIRAN DISISIPKAN DI SINI */}
                 <KehadiranJemaat 
                   tanggal={tanggalTerpilih} 
                   isSekretaris={apakahSekretaris} 
                 /> 
 
-              {/* TABEL & CARD IBADAH RAYON */}
               <h4 style={{ borderBottom: "2px solid #0A2540", paddingBottom: "8px", color: "#0A2540", fontSize: "16px", marginTop: !mingguIni ? "0" : "20px" }}>PELAYANAN IBADAH RAYON SEPEKAN</h4>
               {jadwalRayonSepekan.length > 0 ? (
                 <>
-                  {/* VERSI TABEL DESKTOP */}
                   <div className="table-responsive tabel-desktop">
                     <table style={{ width: "100%", minWidth: "650px", borderCollapse: "collapse", fontSize: "14px" }}>
                       <thead><tr style={{ backgroundColor: "#f4f4f4" }}><th style={{ padding: "10px", border: "1px solid #ddd", textAlign: "left" }}>Rayon</th><th style={{ padding: "10px", border: "1px solid #ddd", textAlign: "left" }}>Hari & Tanggal</th><th style={{ padding: "10px", border: "1px solid #ddd", textAlign: "left" }}>Keluarga Pelayan</th><th style={{ padding: "10px", border: "1px solid #ddd", textAlign: "left" }}>Penatua Bertugas</th></tr></thead>
@@ -1209,18 +1162,16 @@ return (
                     </table>
                   </div>
 
-                  {/* VERSI NARASI CARD HP - RAYON (WARNA KONSISTEN PER NAMA RAYON) */}
                   <div className="card-mobile no-print" style={{ display: "grid", gridTemplateColumns: "1fr", gap: "10px", marginBottom: "25px" }}>
                     {jadwalRayonSepekan.map((j, i) => {
                       const paletRayon = [
-                        { bg: "#e8f5e9", border: "#c8e6c9", left: "#43a047", text: "#2e7d32" }, // Hijau
-                        { bg: "#e3f2fd", border: "#bbdefb", left: "#1e88e5", text: "#1565c0" }, // Biru
-                        { bg: "#fff3e0", border: "#ffe0b2", left: "#fb8c00", text: "#ef6c00" }, // Orange
-                        { bg: "#fce4ec", border: "#f8bbd0", left: "#d81b60", text: "#ad1457" }, // Pink
-                        { bg: "#f3e5f5", border: "#e1bee7", left: "#8e24aa", text: "#6a1b9a" }  // Ungu
+                        { bg: "#e8f5e9", border: "#c8e6c9", left: "#43a047", text: "#2e7d32" }, 
+                        { bg: "#e3f2fd", border: "#bbdefb", left: "#1e88e5", text: "#1565c0" }, 
+                        { bg: "#fff3e0", border: "#ffe0b2", left: "#fb8c00", text: "#ef6c00" }, 
+                        { bg: "#fce4ec", border: "#f8bbd0", left: "#d81b60", text: "#ad1457" }, 
+                        { bg: "#f3e5f5", border: "#e1bee7", left: "#8e24aa", text: "#6a1b9a" }  
                       ];
                       
-                      // LOGIKA BARU: Menghitung kode warna berdasarkan Teks Nama Rayon
                       const hitungKode = (j.namaUnit || "").split("").reduce((acc, char) => acc + char.charCodeAt(0), 0);
                       const warna = paletRayon[hitungKode % paletRayon.length];
 
@@ -1239,11 +1190,9 @@ return (
                 </>
               ) : <p style={{ color: "gray", fontStyle: "italic", marginBottom: "40px" }}>Tidak ada jadwal ibadah rayon pada pekan ini.</p>}
 
-              {/* TABEL & CARD KATEGORIAL */}
               <h4 style={{ borderBottom: "2px solid #0A2540", paddingBottom: "8px", color: "#0A2540", fontSize: "16px" }}>PELAYANAN KATEGORIAL & TAMBAHAN SEPEKAN</h4>
               {jadwalKategorialSepekan.length > 0 ? (
                 <>
-                  {/* VERSI TABEL DESKTOP */}
                   <div className="table-responsive tabel-desktop">
                     <table style={{ width: "100%", minWidth: "650px", borderCollapse: "collapse", fontSize: "14px" }}>
                       <thead><tr style={{ backgroundColor: "#f4f4f4" }}><th style={{ padding: "10px", border: "1px solid #ddd", textAlign: "left" }}>Kategori & Sektor</th><th style={{ padding: "10px", border: "1px solid #ddd", textAlign: "left" }}>Hari & Tanggal</th><th style={{ padding: "10px", border: "1px solid #ddd", textAlign: "left" }}>Tempat / Anggota</th><th style={{ padding: "10px", border: "1px solid #ddd", textAlign: "left" }}>Petugas Pelayan</th></tr></thead>
@@ -1260,25 +1209,22 @@ return (
                     </table>
                   </div>
 
-                  {/* VERSI NARASI CARD HP - KATEGORIAL (DENGAN WARNA & NARASI DINAMIS TAHAN BANTING) */}
                   <div className="card-mobile no-print" style={{ display: "grid", gridTemplateColumns: "1fr", gap: "10px", marginBottom: "25px" }}>
                     {jadwalKategorialSepekan.map((j, i) => {
                       const paletKategorial = [
-                        { bg: "#e0f2f1", border: "#b2dfdb", left: "#00897b", text: "#00695c" }, // Teal
-                        { bg: "#fff8e1", border: "#ffecb3", left: "#ffb300", text: "#ff8f00" }, // Amber
-                        { bg: "#e8eaf6", border: "#c5cae9", left: "#3f51b5", text: "#283593" }, // Indigo
-                        { bg: "#fbe9e7", border: "#ffccbc", left: "#f4511e", text: "#d84315" }, // Deep Orange
-                        { bg: "#e0f7fa", border: "#b2ebf2", left: "#00acc1", text: "#00838f" }  // Cyan
+                        { bg: "#e0f2f1", border: "#b2dfdb", left: "#00897b", text: "#00695c" }, 
+                        { bg: "#fff8e1", border: "#ffecb3", left: "#ffb300", text: "#ff8f00" }, 
+                        { bg: "#e8eaf6", border: "#c5cae9", left: "#3f51b5", text: "#283593" }, 
+                        { bg: "#fbe9e7", border: "#ffccbc", left: "#f4511e", text: "#d84315" }, 
+                        { bg: "#e0f7fa", border: "#b2ebf2", left: "#00acc1", text: "#00838f" }  
                       ];
                       
                       const hitungKode = (j.namaKategoriInduk || "").split("").reduce((acc, char) => acc + char.charCodeAt(0), 0);
                       const warna = paletKategorial[hitungKode % paletKategorial.length];
 
-                      // LOGIKA BARU: Detektor Ganda (Cek Induk dan Cek Unit)
                       const teksInduk = (j.namaKategoriInduk || "").toLowerCase().trim();
                       const teksUnit = (j.namaUnit || "").toLowerCase().trim();
                       
-                      // Jika salah satunya mengandung kata "doa", ubah narasinya!
                       const isPersekutuanDoa = teksInduk.includes("doa") || teksUnit.includes("doa");
                       const awalanNarasi = isPersekutuanDoa ? `Pelayanan ${j.namaUnit}` : "Pelayanan kategorial";
 
@@ -1304,11 +1250,9 @@ return (
         <div className={`print-section ${tabAktif === "keuangan" ? "screen-block" : "screen-none"}`}>
           <h2 className="print-only" style={{ textAlign: "center", borderBottom: "2px solid #eee", paddingBottom: "10px", color: "black", marginTop: "20px" }}>Laporan Keuangan Jemaat</h2>
           
-          {/* HANYA MUNCUL JIKA SEKRETARIS YANG LOGIN */}
           {apakahSekretaris && (
             <div className="no-print" style={{ backgroundColor: "#fdf1f1", padding: "30px", borderRadius: "8px", border: "2px dashed #dc3545", textAlign: "center", marginBottom: "30px", marginTop: "20px" }}>
               
-              {/* OPSI 1: PASTE URL (LINK MANUAL) */}
               <div style={{ marginBottom: "25px", backgroundColor: "#fff", padding: "15px", borderRadius: "8px", border: "1px solid #f5c6cb" }}>
                 <label style={{ fontWeight: "bold", display: "block", marginBottom: "10px", color: "#333" }}>🔗 Opsi 1: Paste URL / Link Laporan (PDF/Gambar dari Drive)</label>
                 <div style={{ display: "flex", gap: "10px", justifyContent: "center", flexWrap: "wrap" }}>
@@ -1323,7 +1267,7 @@ return (
                     if(inputEl.value.trim() !== "") {
                       setFileKeuangan(prev => [...prev, inputEl.value]);
                       setIsKeuanganTersimpan(false);
-                      inputEl.value = ""; // Kosongkan input setelah ditambah
+                      inputEl.value = ""; 
                     }
                   }} style={{ padding: "10px 20px", backgroundColor: "#007BFF", color: "white", border: "none", borderRadius: "5px", cursor: "pointer", fontWeight: "bold" }}>
                     ➕ Tambahkan Link
@@ -1333,9 +1277,8 @@ return (
 
               <div style={{ margin: "20px 0", color: "gray", fontWeight: "bold" }}>ATAU</div>
 
-              {/* OPSI 2: UPLOAD FILE (LAPTOP/HP) */}
               <label htmlFor="tombol-upload-mutlak" style={{ cursor: "pointer", fontWeight: "bold", color: "white", display: "inline-block", padding: "12px 25px", backgroundColor: "#dc3545", border: "none", borderRadius: "5px" }}>
-                📄 / 📸 Opsi 2: Upload File (PDF / Gambar)
+                💻 / 📱 Opsi 2: Upload File (PDF / Gambar)
               </label>
               
               <input id="tombol-upload-mutlak" type="file" multiple accept=".png,.jpg,.jpeg,.pdf" style={{ display: "none" }} onChange={handlePilihGambar} />
@@ -1348,7 +1291,7 @@ return (
               <div className="no-print" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", backgroundColor: "#f8f9fa", padding: "15px", borderRadius: "8px", border: "1px solid #ccc", marginBottom: "20px", flexWrap: "wrap", gap: "10px" }}>
                 <div>
                   <span style={{ fontWeight: "bold", color: "#333" }}>Terpilih {fileKeuangan.length} Gambar</span>
-                  <span style={{ display: "block", fontSize: "12px", color: "gray", marginTop: "3px" }}>🔄 Tahan dan geser (drag) gambar di bawah untuk mengubah urutan cetak.</span>
+                  <span style={{ display: "block", fontSize: "12px", color: "gray", marginTop: "3px" }}>👆 Tahan dan geser (drag) gambar di bawah untuk mengubah urutan cetak.</span>
                 </div>
                 <div style={{ display: "flex", gap: "10px" }}>
                   {!isKeuanganTersimpan && (
@@ -1363,7 +1306,6 @@ return (
                 </div>
               </div>
 
-              {/* PERBAIKAN: Jika file cuma 1, penuhi layar (1fr). Jika banyak, susun bersampingan. */}
               <div className="grid-keuangan" style={{ display: "grid", gridTemplateColumns: fileKeuangan.length === 1 ? "1fr" : "repeat(auto-fit, minmax(350px, 1fr))", gap: "20px" }}>
                 {fileKeuangan.map((file, index) => (
                   <div 
@@ -1377,7 +1319,6 @@ return (
                     style={{ cursor: "grab", border: "1px solid #ddd", borderRadius: "8px", overflow: "hidden", backgroundColor: "#fff", width: "100%", maxWidth: "100%", display: "flex", flexDirection: "column", boxShadow: "0 2px 8px rgba(0,0,0,0.1)" }}
                   >
                     
-                    {/* BARIS KEPALA (HEADER): Memisahkan Label/Tombol agar tidak menumpuk di gambar */}
                     <div className="no-print" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", backgroundColor: "#0A2540", padding: "10px 15px" }}>
                       <span style={{ color: "white", fontWeight: "bold", fontSize: "14px" }}>
                         Halaman {index + 1}
@@ -1390,12 +1331,9 @@ return (
                       </button>
                     </div>
 
-                    {/* AREA KONTEN: Mendukung Gambar & PDF */}
                     <div style={{ padding: "15px", backgroundColor: "#f4f4f4", display: "flex", justifyContent: "center", alignItems: "center", minHeight: "200px" }}>
-                      {/* LOGIKA PENGECEKAN: Apakah ini PDF? */}
                       {(typeof file === "string" ? file.toLowerCase().endsWith(".pdf") : file && file.type === "application/pdf") ? (
                         
-                        /* JIKA PDF: Panggil Sub-Komponen */
                         <div style={{ width: "100%", height: "100%", minHeight: "200px", display: "flex", flexDirection: "column", padding: "0" }}>
                           {typeof file === "string" ? (
                             <PdfViewerCetak url={file} />
@@ -1409,7 +1347,6 @@ return (
 
                       ) : (
 
-                        /* JIKA GAMBAR: Tampilkan Seperti Biasa */
                         <img 
                           src={typeof file === "string" ? file : (file ? URL.createObjectURL(file) : "")} 
                           alt={`Laporan ${index + 1}`} 
@@ -1450,14 +1387,12 @@ return (
             </div>
           )}
 
-          {/* POP-UP MODAL SATUAN (Anti Geser Kiri-Kanan) */}
+          {/* POP-UP MODAL SATUAN */}
           {kategoriWartaAktif && (
             <div className="no-print modal-overlay" style={{ position: "fixed", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: "rgba(0,0,0,0.7)", zIndex: 9999, display: "flex", justifyContent: "center", alignItems: "center", boxSizing: "border-box" }}>
               
-              {/* PERBAIKAN: width diubah jadi 95% agar tidak menabrak pinggiran layar HP */}
               <div className="modal-content" style={{ backgroundColor: "#f8f9fa", width: "95%", maxWidth: "450px", maxHeight: "90vh", overflowY: "auto", padding: "20px", borderRadius: "12px", border: "1px solid #ddd", position: "relative", boxSizing: "border-box" }}>
                 
-                {/* Header Modal */}
                 <div style={{ position: "sticky", top: "-20px", backgroundColor: "#f8f9fa", padding: "10px 0", borderBottom: "2px solid #ddd", marginBottom: "15px", display: "flex", justifyContent: "space-between", alignItems: "center", zIndex: 10 }}>
                   <h3 style={{ margin: 0, color: "#0A2540", fontSize: "16px", textTransform: "capitalize" }}>
                     Edit {kategoriWartaAktif.replace(/([A-Z])/g, ' $1').trim()}
@@ -1470,7 +1405,6 @@ return (
                   {kategoriWartaAktif === "sapaan" && (
                     <div style={{ width: "100%" }}>
                       <label style={{fontWeight: "bold", fontSize: "14px"}}>Teks Sapaan (Global)</label>
-                      {/* PERBAIKAN: Kotak diperbesar jadi 250px */}
                       <textarea value={sapaanWartaLain} onChange={(e) => setSapaanWartaLain(e.target.value)} style={{width: "100%", height: "250px", padding: "10px", borderRadius: "5px", border: "1px solid #ccc", boxSizing: "border-box", marginTop: "5px", fontFamily: "inherit"}} />
                     </div>
                   )}
@@ -1482,11 +1416,42 @@ return (
                     </div>
                   )}
 
+                  {/* KODE BAPTISAN MODAL YANG BARU */}
                   {kategoriWartaAktif === "baptisan" && (
                     <div style={{ width: "100%" }}>
-                      <label style={{fontWeight: "bold", fontSize: "14px"}}>Teks Warta Baptisan</label>
-                      {/* PERBAIKAN: Kotak diperbesar jadi 250px */}
-                      <textarea value={wartaLain.baptisan} onChange={(e) => setWartaLain({...wartaLain, baptisan: e.target.value})} style={{width: "100%", height: "250px", padding: "10px", borderRadius: "5px", border: "1px solid #ccc", boxSizing: "border-box", marginTop: "5px", fontFamily: "inherit"}} />
+                      <button onClick={() => {
+                        const currentData = Array.isArray(wartaLain.baptisan) ? wartaLain.baptisan : [];
+                        setWartaLain({...wartaLain, baptisan: [...currentData, {teks: "", gambarUrl: ""}]});
+                      }} style={{ width: "100%", padding: "12px", backgroundColor: "#007BFF", color: "white", border: "none", borderRadius: "4px", cursor: "pointer", fontWeight: "bold", marginBottom: "15px" }}>+ Tambah Data Baptisan</button>
+                      
+                      {(Array.isArray(wartaLain.baptisan) ? wartaLain.baptisan : []).map((item, index) => (
+                        <div key={index} style={{ marginBottom: "15px", padding: "15px", backgroundColor: "#e0f7fa", borderRadius: "8px", border: "1px solid #b2ebf2", boxSizing: "border-box", width: "100%" }}>
+                          <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "10px" }}>
+                            <span style={{ fontWeight: "bold", color: "#00838f" }}>Entri Baptisan #{index + 1}</span>
+                            {(Array.isArray(wartaLain.baptisan) ? wartaLain.baptisan : []).length > 1 && (
+                              <button onClick={() => {
+                                const newArr = [...wartaLain.baptisan]; newArr.splice(index, 1);
+                                setWartaLain({...wartaLain, baptisan: newArr});
+                              }} style={{ backgroundColor: "#dc3545", color: "white", border: "none", borderRadius: "4px", padding: "4px 10px", fontSize: "12px", cursor: "pointer" }}>Hapus</button>
+                            )}
+                          </div>
+                          
+                          <div style={{ display: "flex", flexDirection: "column", gap: "10px", marginBottom: "10px" }}>
+                            <label style={{ cursor: "pointer", backgroundColor: "#0A2540", color: "white", padding: "10px", borderRadius: "4px", textAlign: "center", fontWeight: "bold", fontSize: "13px" }}>
+                              📷 Upload Foto
+                              <input type="file" accept="image/*" style={{ display: "none" }} onChange={(e) => handleUploadGambarWarta(e, "baptisan", index)} />
+                            </label>
+                            <input type="text" value={item.gambarUrl || ""} onChange={(e) => {
+                              const newArr = [...wartaLain.baptisan]; newArr[index].gambarUrl = e.target.value;
+                              setWartaLain({...wartaLain, baptisan: newArr});
+                            }} placeholder="Atau paste URL Foto..." style={{ width: "100%", padding: "10px", borderRadius: "4px", border: "1px solid #ccc", boxSizing: "border-box" }} disabled={item.gambarUrl === "Mengunggah..."} />
+                          </div>
+                          <textarea value={item.teks || ""} onChange={(e) => {
+                            const newArr = [...wartaLain.baptisan]; newArr[index].teks = e.target.value;
+                            setWartaLain({...wartaLain, baptisan: newArr});
+                          }} placeholder="Ketik data baptisan..." style={{width: "100%", height: "120px", padding: "10px", borderRadius: "4px", border: "1px solid #ccc", boxSizing: "border-box", fontFamily: "inherit"}} />
+                        </div>
+                      ))}
                     </div>
                   )}
 
@@ -1562,7 +1527,6 @@ return (
                   {kategoriWartaAktif === "pembangunan" && (
                     <div style={{ width: "100%" }}>
                       <label style={{fontWeight: "bold", fontSize: "14px"}}>Teks Informasi Pembangunan</label>
-                      {/* PERBAIKAN: Kotak diperbesar jadi 250px */}
                       <textarea value={wartaLain.pembangunan} onChange={(e) => setWartaLain({...wartaLain, pembangunan: e.target.value})} style={{width: "100%", height: "250px", padding: "10px", borderRadius: "5px", border: "1px solid #ccc", boxSizing: "border-box", marginTop: "5px", fontFamily: "inherit"}} />
                     </div>
                   )}
@@ -1570,15 +1534,13 @@ return (
                   {kategoriWartaAktif === "informasiLain" && (
                     <div style={{ width: "100%" }}>
                       <label style={{fontWeight: "bold", fontSize: "14px"}}>Teks Informasi Lain-lain</label>
-                      {/* PERBAIKAN: Kotak diperbesar jadi 250px */}
                       <textarea value={wartaLain.informasiLain} onChange={(e) => setWartaLain({...wartaLain, informasiLain: e.target.value})} style={{width: "100%", height: "250px", padding: "10px", borderRadius: "5px", border: "1px solid #ccc", boxSizing: "border-box", marginTop: "5px", fontFamily: "inherit"}} />
                     </div>
                   )}
 
                 </div>
                 
-                {/* Tombol Tutup Tanpa Menyimpan */}
-                <button onClick={() => setKategoriWartaAktif(null)} style={{ width: "100%", marginTop: "20px", padding: "12px", backgroundColor: "#dc3545", color: "white", border: "none", borderRadius: "8px", fontWeight: "bold", cursor: "pointer", fontSize: "15px" }}>✖ Tutup</button>
+                <button onClick={() => setKategoriWartaAktif(null)} style={{ width: "100%", marginTop: "20px", padding: "12px", backgroundColor: "#dc3545", color: "white", border: "none", borderRadius: "8px", fontWeight: "bold", cursor: "pointer", fontSize: "15px" }}>❌ Tutup</button>
               </div>
             </div>
           )}
@@ -1586,12 +1548,22 @@ return (
           {/* TAMPILAN RENDER WARTA DI LAYAR (NON-EDIT) */}
           <div style={{ padding: "20px", backgroundColor: "#fff", border: "1px solid #e0e0e0", borderRadius: "8px", fontFamily: "Arial", lineHeight: "1.6", fontSize: "14px" }}>
             
-            {/* Render Sapaan Global */}
             {sapaanWartaLain && <div style={{marginBottom:"20px"}}><h4>Sapaan</h4><p style={{whiteSpace:"pre-wrap", textAlign: "justify"}}>{sapaanWartaLain}</p></div>}
             
             {wartaLain.ulangTahun && <div style={{marginBottom:"20px"}}><h4>Ucapan Selamat Ulang Tahun</h4>{renderTabelExcel(wartaLain.ulangTahun)}</div>}
             
-            {wartaLain.baptisan && <div style={{marginBottom:"20px"}}><h4>Warta Baptisan</h4><p style={{whiteSpace:"pre-wrap"}}>{wartaLain.baptisan}</p></div>}
+            {/* KODE BAPTISAN RENDER LAYAR YANG BARU */}
+            {Array.isArray(wartaLain.baptisan) && wartaLain.baptisan.some(b => b.teks || b.gambarUrl) && (
+              <div style={{marginBottom:"20px", border:"1px solid #b8daff", padding:"15px", borderRadius:"8px"}}>
+                <h4>Warta Baptisan</h4>
+                {wartaLain.baptisan.map((item, idx) => (item.teks || item.gambarUrl) ? (
+                  <div key={idx} style={{ display: "flex", gap: "15px", flexWrap: "wrap", alignItems: "flex-start", marginBottom: "15px", paddingBottom: "15px", borderBottom: idx !== wartaLain.baptisan.length - 1 ? "1px dashed #b8daff" : "none" }}>
+                    {item.gambarUrl && !item.gambarUrl.includes("Mengunggah") && <img src={item.gambarUrl} alt="Baptisan" style={{maxWidth: "200px", borderRadius: "8px"}} />}
+                    <p style={{whiteSpace:"pre-wrap", flex: 1, margin: 0}}>{item.teks}</p>
+                  </div>
+                ) : null)}
+              </div>
+            )}
             
             {Array.isArray(wartaLain.pernikahan) && wartaLain.pernikahan.some(p => p.teks) && (
               <div style={{marginBottom:"20px", border:"1px solid #bee5eb", padding:"15px", borderRadius:"8px"}}>
@@ -1621,7 +1593,7 @@ return (
             
             {wartaLain.informasiLain && <div style={{marginBottom:"20px"}}><h4>Informasi Lain-lain</h4><p style={{whiteSpace:"pre-wrap", textAlign: "justify"}}>{wartaLain.informasiLain}</p></div>}
 
-            {(!sapaanWartaLain && !wartaLain.ulangTahun && !wartaLain.baptisan && !wartaLain.pernikahan?.some(p => p.teks) && !wartaLain.kematian?.some(k => k.teks) && !wartaLain.pembangunan && !wartaLain.informasiLain) && (
+            {(!sapaanWartaLain && !wartaLain.ulangTahun && !(Array.isArray(wartaLain.baptisan) && wartaLain.baptisan.some(b => b.teks)) && !wartaLain.pernikahan?.some(p => p.teks) && !wartaLain.kematian?.some(k => k.teks) && !wartaLain.pembangunan && !wartaLain.informasiLain) && (
               <span style={{ color: "gray", fontStyle: "italic", textAlign: "center", display: "block" }}>Tidak ada warta tambahan untuk tanggal ini.</span>
             )}
           </div>
@@ -1631,7 +1603,6 @@ return (
         <div className="no-print" style={{ display: tabAktif === "bacaan" ? "block" : "none" }}>
           <h2 style={{ textAlign: "center", borderBottom: "2px solid #eee", paddingBottom: "10px", color: "black", marginTop: "20px" }}>Bacaan Harian Jemaat</h2>
           
-          {/* TOMBOL EDIT HANYA MUNCUL JIKA USER ADALAH SEKRETARIS */}
           {apakahSekretaris && (
             <div style={{ textAlign: "right", marginBottom: "15px", backgroundColor: "#e2e3e5", padding: "10px", borderRadius: "5px", border: "1px solid #d6d8db" }}>
               <span style={{ marginRight: "15px", fontWeight: "bold", color: "#383d41" }}>⚙️ Akses Admin Bacaan</span>

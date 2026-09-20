@@ -258,10 +258,22 @@ export const buatPPTWarta = ({
         });
     }
 
-    if (wartaLain.baptisan) {
-        let slideBap = pres.addSlide();
-        slideBap.addText("WARTA BAPTISAN", { x: 0.5, y: 0.3, w: "90%", fontSize: 26, bold: true, color: warnaUtama, border: { type: "bottom", pt: 2, color: warnaUtama } });
-        slideBap.addText(wartaLain.baptisan, { x: 0.5, y: 1.0, w: "90%", h: 4.5, fontSize: 32, align: "left", valign: "top", color: "333333", autoFit: true });
+    if (wartaLain.baptisan && Array.isArray(wartaLain.baptisan)) {
+        wartaLain.baptisan.forEach((bap) => {
+            if (bap.teks || bap.gambarUrl) {
+                let slideBap = pres.addSlide();
+                slideBap.addText(`WARTA BAPTISAN`, { x: 0.5, y: 0.3, w: "90%", fontSize: 26, bold: true, color: warnaUtama, border: { type: "bottom", pt: 2, color: warnaUtama } });
+                
+                if (bap.gambarUrl && !bap.gambarUrl.includes("Mengunggah")) {
+                    // Jika ada foto/dokumentasi baptisan
+                    slideBap.addImage({ path: bap.gambarUrl, x: 0.5, y: 1.0, w: 3, h: 4.5, sizing: { type: "contain" } });
+                    slideBap.addText(bap.teks || "", { x: 3.8, y: 1.0, w: 5.5, h: 4.5, fontSize: 28, align: "left", valign: "top", color: "333333", autoFit: true });
+                } else {
+                    // Jika hanya teks data baptisan saja
+                    slideBap.addText(bap.teks || "", { x: 0.5, y: 1.0, w: 9, h: 4.5, fontSize: 32, align: "left", valign: "top", color: "333333", autoFit: true });
+                }
+            }
+        });
     }
 
     if (wartaLain.pernikahan && Array.isArray(wartaLain.pernikahan)) {
